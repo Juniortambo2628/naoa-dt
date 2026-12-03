@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import useRole from '../../hooks/useRole';
 import EditableFieldset from './EditableFieldset';
 import {
-  Users, Send, Edit, Trash2, RotateCcw, MessageCircle, Mail, CopyCheck, ArrowUp, ArrowDown, ArrowUpDown, Check, AlertCircle, Loader2,
+  Users, Send, Heart, Edit, Trash2, RotateCcw, MessageCircle, Mail, CopyCheck, ArrowUp, ArrowDown, ArrowUpDown, Check, AlertCircle, Loader2,
 } from 'lucide-react';
 import AdminListPanel from './AdminListPanel';
 import AdminPagination from './AdminPagination';
@@ -37,13 +37,24 @@ function RsvpStatusSelect({ guest, onUpdateGuest }) {
   );
 }
 
-/** Invite / edit / reset / delete — shared by the table rows and mobile cards. */
-function GuestActions({ guest, onInviteRequest, onEdit, onUpdateGuest, onDelete }) {
+/** Thank (after the wedding) / invite / edit / reset / delete — shared by the table rows and mobile cards. */
+function GuestActions({ guest, onInviteRequest, onThankRequest, onEdit, onUpdateGuest, onDelete }) {
   const resetRsvp = async () => {
     if (await confirmAction(`Reset RSVP status for ${guest.name}?`)) onUpdateGuest(guest, RESET_RSVP);
   };
   return (
     <div className="flex justify-end gap-1">
+      {onThankRequest && (
+        <Button
+          edit
+          size="icon-sm"
+          icon={Heart}
+          onClick={() => onThankRequest(guest)}
+          className={guest.thank_you_sent_at ? 'text-rose-600 [&_svg]:fill-current' : ''}
+          title={guest.thank_you_sent_at ? `Thanked ${new Date(guest.thank_you_sent_at).toLocaleDateString()} — send again` : 'Say thank you'}
+          aria-label={`Thank-you for ${guest.name}`}
+        />
+      )}
       <Button edit size="icon-sm" icon={Send} onClick={() => onInviteRequest(guest)} title={isInviteSent(guest) ? 'Invitation sent — manage' : 'Send invitation'} aria-label={`Invitation for ${guest.name}`} />
       {onEdit && (
         <Button edit size="icon-sm" icon={Edit} onClick={() => onEdit(guest)} title="Edit" aria-label={`Edit ${guest.name}`} />
@@ -144,7 +155,7 @@ const SHEET_COLUMNS = [
   { key: 'invitation_via', label: 'Invitation Via', input: 'select', options: [['whatsapp', 'WhatsApp'], ['email', 'Email']], fallback: 'whatsapp' },
   { key: 'plus_ones_allowed', label: 'Extra Plus Ones', input: 'number', fallback: 0, className: 'font-mono' },
   { key: 'unique_code', label: 'RSVP Code', render: (g) => <span className="font-mono text-xs text-stone-600">{g.unique_code || '—'}</span> },
-  { key: 'invite', label: 'Invite', render: (g, p) => <GuestActions guest={g} onInviteRequest={p.onInviteRequest} onUpdateGuest={p.onUpdateGuest} /> },
+  { key: 'invite', label: 'Invite', render: (g, p) => <GuestActions guest={g} onInviteRequest={p.onInviteRequest} onThankRequest={p.onThankRequest} onUpdateGuest={p.onUpdateGuest} /> },
   { key: 'rsvp_status', label: 'RSVP Status', render: (g, p) => <RsvpStatusSelect guest={g} onUpdateGuest={p.onUpdateGuest} /> },
   { key: 'rsvp_message', label: 'Message', input: 'text' },
   { key: 'dietary_notes', label: 'Dietary', input: 'text' },

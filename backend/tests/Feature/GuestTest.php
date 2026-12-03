@@ -344,6 +344,34 @@ class GuestTest extends TestCase
         $this->assertSame('opened', $guest->fresh()->invitation->status);
     }
 
+    public function test_admin_can_mark_and_unmark_a_guest_as_thanked(): void
+    {
+        $guest = Guest::factory()->create();
+
+        $this->actingAs($this->admin, 'sanctum')
+            ->postJson("/api/guests/{$guest->id}/thank-you")
+            ->assertOk();
+        $this->assertNotNull($guest->fresh()->thank_you_sent_at);
+
+        $this->actingAs($this->admin, 'sanctum')
+            ->getJson('/api/guests')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $guest->id]);
+
+        $this->actingAs($this->admin, 'sanctum')
+            ->deleteJson("/api/guests/{$guest->id}/thank-you")
+            ->assertOk();
+        $this->assertNull($guest->fresh()->thank_you_sent_at);
+    }
+
+    public function test_guests_cannot_mark_thank_yous(): void
+    {
+        $guest = Guest::factory()->create();
+
+        $this->postJson("/api/guests/{$guest->id}/thank-you")->assertUnauthorized();
+        $this->assertNull($guest->fresh()->thank_you_sent_at);
+    }
+
     public function test_admin_can_bulk_delete_and_restore_guests(): void
     {
         $guests = Guest::factory()->count(3)->create();
