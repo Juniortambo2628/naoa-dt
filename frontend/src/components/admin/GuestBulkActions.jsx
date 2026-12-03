@@ -16,6 +16,7 @@ export default function GuestBulkActions({
   onBulkWhatsApp,
   onBulkThankYou,
   onBulkMarkThanked,
+  onBulkEmailThankYou,
   onBulkSendInvite,
   onBulkResendConfirmation,
   onExportBulk,
@@ -172,6 +173,7 @@ export default function GuestBulkActions({
               {[
                 // After the wedding only: thank the selected guests one by one, or mark them thanked.
                 ...(onBulkThankYou ? [{ label: 'Send thank-yous', icon: Heart, onClick: onBulkThankYou }] : []),
+                ...(onBulkEmailThankYou ? [{ label: 'Email thank-yous', icon: Mail, onClick: onBulkEmailThankYou }] : []),
                 ...(onBulkMarkThanked ? [{ label: 'Mark Thanked', icon: HeartHandshake, onClick: onBulkMarkThanked }] : []),
                 { label: 'Set Group', icon: Tags, onClick: onBulkSetGroup },
                 { label: 'Mark Confirmed', icon: CheckCircle, confirm: 'Mark {n} selected guests as confirmed?', update: { rsvp_status: 'confirmed' } },

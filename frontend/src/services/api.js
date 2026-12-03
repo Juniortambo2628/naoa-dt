@@ -116,6 +116,8 @@ export const guestService = {
   // After the wedding: record (or undo) the guest's thank-you
   markThankYou: (id) => api.post(`/guests/${id}/thank-you`),
   unmarkThankYou: (id) => api.delete(`/guests/${id}/thank-you`),
+  // Email thank-yous: [{ guest_id, message }], up to 25 per call
+  emailThankYous: (messages) => api.post('/guests/thank-you/email', { messages }),
   
   // Import guests from Excel
   import: (file) => {

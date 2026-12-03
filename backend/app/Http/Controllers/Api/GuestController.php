@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\GuestLimitExceededException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\GuestResource;
+use App\Mail\GuestThankYou;
 use App\Models\Guest;
 use App\Models\Invitation;
 use App\Services\BackupService;
@@ -16,6 +17,7 @@ use App\Support\GuestLimit;
 use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class GuestController extends Controller
 {
@@ -238,6 +240,50 @@ class GuestController extends Controller
         $guest->update(['thank_you_sent_at' => now()]);
 
         return $this->successResponse($guest->fresh(), 'Thank-you marked as sent');
+    }
+
+    /**
+     * After the wedding: email thank-yous to several guests in one go. Admin
+     * sends each guest's message (written from the thank-you template), in
+     * batches small enough to finish well inside a request. Guests without an
+     * email are skipped; each one sent is marked as thanked.
+     */
+    public function emailThankYous(Request $request)
+    {
+        $data = $request->validate([
+            'subject' => 'nullable|string|max:200',
+            'messages' => 'required|array|min:1|max:25',
+            'messages.*.guest_id' => 'required|integer|exists:guests,id',
+            'messages.*.message' => 'required|string|max:5000',
+        ]);
+
+        $guests = Guest::whereIn('id', collect($data['messages'])->pluck('guest_id'))->get()->keyBy('id');
+        $sent = [];
+        $skipped = [];
+        $failed = [];
+
+        foreach ($data['messages'] as $item) {
+            $guest = $guests[$item['guest_id']];
+            if (! $guest->email) {
+                $skipped[] = $guest->id;
+
+                continue;
+            }
+
+            try {
+                Mail::to($guest->email)->send(new GuestThankYou($guest, $item['message'], $data['subject'] ?? null));
+                $guest->update(['thank_you_sent_at' => now()]);
+                $sent[] = $guest->id;
+            } catch (\Exception $e) {
+                Log::error("Thank-you email failed for guest {$guest->id}: ".$e->getMessage());
+                $failed[] = $guest->id;
+            }
+        }
+
+        return $this->successResponse(
+            ['sent' => $sent, 'skipped' => $skipped, 'failed' => $failed],
+            count($sent).' thank-you email(s) sent'
+        );
     }
 
     /** Undo "thanked" (e.g. ticked by mistake). */

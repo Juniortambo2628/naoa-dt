@@ -364,6 +364,46 @@ class GuestTest extends TestCase
         $this->assertNull($guest->fresh()->thank_you_sent_at);
     }
 
+    public function test_admin_can_email_thank_yous_to_several_guests(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        $amina = Guest::factory()->create(['email' => 'amina@example.com', 'name' => 'Amina']);
+        $noEmail = Guest::factory()->create(['email' => null]);
+
+        $this->actingAs($this->admin, 'sanctum')
+            ->postJson('/api/guests/thank-you/email', [
+                'subject' => 'Thank you!',
+                'messages' => [
+                    ['guest_id' => $amina->id, 'message' => "Dear *Amina*,\nSee the photos: https://example.com/invitation/X"],
+                    ['guest_id' => $noEmail->id, 'message' => 'Hi'],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.sent', [$amina->id])
+            ->assertJsonPath('data.skipped', [$noEmail->id]);
+
+        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\GuestThankYou::class, function ($mail) use ($amina) {
+            $html = $mail->render();
+
+            return $mail->hasTo('amina@example.com')
+                && $mail->subjectText === 'Thank you!'
+                && str_contains($html, 'Dear Amina,')
+                && str_contains($html, '<a href="https://example.com/invitation/X"')
+                && str_contains($html, '/invitation/'.$amina->unique_code);
+        });
+        \Illuminate\Support\Facades\Mail::assertSentCount(1);
+        $this->assertNotNull($amina->fresh()->thank_you_sent_at);
+        $this->assertNull($noEmail->fresh()->thank_you_sent_at);
+    }
+
+    public function test_thank_you_emails_escape_the_message(): void
+    {
+        $this->assertSame(
+            '&lt;b&gt;hi&lt;/b&gt;<br />',
+            trim(explode("\n", \App\Mail\GuestThankYou::toHtml("<b>hi</b>\nthere"))[0])
+        );
+    }
+
     public function test_guests_cannot_mark_thank_yous(): void
     {
         $guest = Guest::factory()->create();

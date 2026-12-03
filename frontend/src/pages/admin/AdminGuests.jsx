@@ -20,6 +20,7 @@ import { getWeddingInfo, getCoupleNames } from '../../utils/weddingInfo';
 import { renderWhatsAppMessage } from '../../utils/whatsappMessage';
 import { isAfterWedding } from '../../utils/weddingPhase';
 import ThankYouModal from '../../components/admin/ThankYouModal';
+import { renderThankYouMessage, thankYouValues } from '../../utils/thankYouMessage';
 import { useSearch } from '../../context/SearchContext';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
@@ -732,6 +733,51 @@ ${rows.join('\n')}
     setThankQueue({ ids: ordered.map(g => g.id), index: 0 });
     setSelectedIds([]);
   };
+  // Bulk email: one tap for everyone selected with an email address. Each
+  // guest's message comes from the thank-you template; the server sends them
+  // in batches of 10 and marks each guest as thanked.
+  const THANK_YOU_EMAIL_BATCH = 10;
+  const emailThankYous = useAdminAction((messages) => guestService.emailThankYous(messages), {
+    key: () => 'thank-you-email',
+    error: "Couldn't send some thank-you emails",
+  });
+  const handleBulkEmailThankYou = async () => {
+    const selected = guests.filter(g => selectedIds.includes(g.id));
+    const targets = selected.filter(g => g.email);
+    const noEmail = selected.length - targets.length;
+    const already = targets.filter(g => g.thank_you_sent_at).length;
+    if (!targets.length) {
+      toast.error('None of the selected guests has an email address');
+      return;
+    }
+    const notes = [
+      already && `${already} already thanked will get it again.`,
+      noEmail && `${noEmail} without an email will be skipped.`,
+    ].filter(Boolean).join(' ');
+    if (!await confirmAction({
+      title: `Email a thank-you to ${targets.length} ${targets.length === 1 ? 'guest' : 'guests'}?`,
+      message: `Each gets the message from Settings → After the Wedding, with their name, personal note and a link to their page. ${notes}`.trim(),
+      confirmLabel: 'Send emails',
+    })) return;
+
+    setSelectedIds([]);
+    const progress = toast.loading(`Sending thank-you emails… 0 of ${targets.length}`);
+    let sent = 0;
+    let failed = 0;
+    for (let i = 0; i < targets.length; i += THANK_YOU_EMAIL_BATCH) {
+      const batch = targets.slice(i, i + THANK_YOU_EMAIL_BATCH);
+      const res = await emailThankYous.run(batch.map(guest => ({
+        guest_id: guest.id,
+        message: renderThankYouMessage(settingsData?.thank_you_whatsapp_template, thankYouValues(guest, { origin: window.location.origin, couple: coupleNames })),
+      })));
+      sent += res?.data?.sent?.length ?? 0;
+      failed += res ? (res.data?.failed?.length ?? 0) : batch.length;
+      toast.loading(`Sending thank-you emails… ${Math.min(i + batch.length, targets.length)} of ${targets.length}`, { id: progress });
+    }
+    refetchGuests();
+    if (failed) toast.error(`${sent} sent, ${failed} not sent — try those again`, { id: progress, duration: 8000 });
+    else toast.success(`${sent} thank-you ${sent === 1 ? 'email' : 'emails'} sent 💛`, { id: progress });
+  };
   // Bulk: thanked in person or elsewhere.
   const handleBulkMarkThanked = async () => {
     const targets = guests.filter(g => selectedIds.includes(g.id) && !g.thank_you_sent_at);
@@ -1014,6 +1060,7 @@ ${rows.join('\n')}
         onBulkWhatsApp={handleBulkWhatsApp}
         onBulkThankYou={afterWedding ? handleBulkThankYou : undefined}
         onBulkMarkThanked={afterWedding ? handleBulkMarkThanked : undefined}
+        onBulkEmailThankYou={afterWedding ? handleBulkEmailThankYou : undefined}
         onBulkSendInvite={handleBulkSendInvite}
         onBulkResendConfirmation={handleBulkResendConfirmation}
         onExportBulk={exportBulk}
