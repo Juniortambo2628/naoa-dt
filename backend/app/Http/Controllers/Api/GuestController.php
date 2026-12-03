@@ -230,6 +230,25 @@ class GuestController extends Controller
     }
 
     /**
+     * Record that the couple thanked this guest (after the wedding), so the
+     * guest list can show who still needs a thank-you.
+     */
+    public function markThankYouSent(Guest $guest)
+    {
+        $guest->update(['thank_you_sent_at' => now()]);
+
+        return $this->successResponse($guest->fresh(), 'Thank-you marked as sent');
+    }
+
+    /** Undo "thanked" (e.g. ticked by mistake). */
+    public function unmarkThankYouSent(Guest $guest)
+    {
+        $guest->update(['thank_you_sent_at' => null]);
+
+        return $this->successResponse($guest->fresh(), 'Thank-you unmarked');
+    }
+
+    /**
      * Undo "sent via WhatsApp" (e.g. ticked by mistake on the WhatsApp checklist).
      * Invitations already opened or responded to are left untouched.
      */

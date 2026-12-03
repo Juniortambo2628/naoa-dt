@@ -37,6 +37,8 @@ export const ATTENDANCE_FILTERS = [
   { id: 'all', label: 'Anyone' },
   { id: 'came', label: 'Came (checked in)' },
   { id: 'no_show', label: "Confirmed, didn't come" },
+  { id: 'to_thank', label: 'Came, not thanked yet' },
+  { id: 'thanked', label: 'Thanked' },
 ];
 
 export const DEFAULT_GUEST_FILTERS = { status: 'active', group: 'all', invite: 'all', needs: 'none', attended: 'all' };
@@ -88,6 +90,8 @@ export function matchesStatus(guest, status) {
 export function matchesAttendance(guest, attended = 'all') {
   if (attended === 'came') return Boolean(guest.checked_in_at);
   if (attended === 'no_show') return statusOf(guest) === 'confirmed' && !guest.checked_in_at;
+  if (attended === 'to_thank') return Boolean(guest.checked_in_at) && !guest.thank_you_sent_at;
+  if (attended === 'thanked') return Boolean(guest.thank_you_sent_at);
   return true;
 }
 

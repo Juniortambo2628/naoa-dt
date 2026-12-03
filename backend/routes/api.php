@@ -214,6 +214,8 @@ Route::middleware(['auth:sanctum', EnforceRole::class])->group(function () {
         Route::delete('/{guest}', [GuestController::class, 'destroy']);
         Route::post('/{guest}/whatsapp-invite', [GuestController::class, 'markWhatsappSent']);
         Route::delete('/{guest}/whatsapp-invite', [GuestController::class, 'unmarkWhatsappSent']);
+        Route::post('/{guest}/thank-you', [GuestController::class, 'markThankYouSent']);
+        Route::delete('/{guest}/thank-you', [GuestController::class, 'unmarkThankYouSent']);
         Route::post('/{guest}/reset-rsvp', [GuestController::class, 'resetRsvp']);
         Route::post('/bulk-resend-confirmation', [GuestController::class, 'resendConfirmationBulk']);
     });

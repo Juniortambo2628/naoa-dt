@@ -21,6 +21,7 @@ import { INVITATION_SECTIONS, resolveInvitationSections } from '../../utils/invi
 import { WEDDING_PHASES, DEFAULT_THANK_YOU } from '../../utils/weddingPhase';
 import { DEFAULT_GUEST_NOTICES, resolveGuestNotices } from '../../utils/guestNotices';
 import { DEFAULT_WHATSAPP_TEMPLATE, WHATSAPP_PLACEHOLDERS, renderWhatsAppMessage } from '../../utils/whatsappMessage';
+import { DEFAULT_THANK_YOU_TEMPLATE, THANK_YOU_PLACEHOLDERS, renderThankYouMessage } from '../../utils/thankYouMessage';
 import { confirmAction, notifyError, notifySuccess } from '../../utils/feedback';
 
 // Each section owns these settings keys (for the "unsaved changes" dots).
@@ -71,8 +72,8 @@ const settingSections = [
     id: 'after-wedding',
     label: 'After the Wedding',
     icon: Heart,
-    description: 'When the site switches to saying thank you, and what it says.',
-    keys: ['wedding_phase', 'thank_you_message'],
+    description: 'When the site switches to saying thank you, what it says, and the thank-you message sent to guests.',
+    keys: ['wedding_phase', 'thank_you_message', 'thank_you_whatsapp_template'],
   },
   {
     id: 'guest-notices',
@@ -124,6 +125,7 @@ export default function AdminSettings() {
     guest_notices: DEFAULT_GUEST_NOTICES.map(n => ({ ...n })),
     wedding_phase: 'auto',
     thank_you_message: '',
+    thank_you_whatsapp_template: DEFAULT_THANK_YOU_TEMPLATE,
   });
 
   const { data: settingsData, isLoading } = useSettings();
@@ -178,6 +180,7 @@ export default function AdminSettings() {
           guest_notices: resolveGuestNotices(settingsData.guest_notices),
           wedding_phase: settingsData.wedding_phase || 'auto',
           thank_you_message: settingsData.thank_you_message || '',
+          thank_you_whatsapp_template: settingsData.thank_you_whatsapp_template || DEFAULT_THANK_YOU_TEMPLATE,
         };
         setSettings(loaded);
         markSaved(loaded);
@@ -526,6 +529,46 @@ export default function AdminSettings() {
                     onChange={(e) => setSettings(s => ({ ...s, thank_you_message: e.target.value }))}
                   />
                   <p className="mt-1 text-xs text-stone-500">Shown on the Africa card and at the top of each invitation. Leave empty to use the line above. For a note to one guest, use Guests → Personal message.</p>
+                </div>
+                <div>
+                  <label htmlFor="thank-you-template" className="block text-sm font-medium text-stone-700 mb-1">Thank-you message to guests</label>
+                  <p className="mb-2 text-xs text-stone-500">Pre-filled when you tap the heart on a guest in Guests (WhatsApp, email or copy), or select guests and choose Thank on WhatsApp. Tap to insert:</p>
+                  <div className="flex flex-wrap gap-1.5 mb-2">
+                    {THANK_YOU_PLACEHOLDERS.map(p => (
+                      <button
+                        key={p.key}
+                        type="button"
+                        title={p.label}
+                        onClick={() => setSettings(s => ({ ...s, thank_you_whatsapp_template: `${s.thank_you_whatsapp_template}${p.key}` }))}
+                        className="px-2 py-1 rounded-md bg-stone-100 hover:bg-stone-200 text-xs font-mono text-stone-700"
+                      >
+                        {p.key}
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    id="thank-you-template"
+                    rows={9}
+                    className="input-field w-full font-mono text-sm"
+                    value={settings.thank_you_whatsapp_template}
+                    onChange={(e) => setSettings(s => ({ ...s, thank_you_whatsapp_template: e.target.value }))}
+                  />
+                  <p className="mt-1 text-xs text-stone-500">Lines with {'{note}'} are left out for guests without a personal note.</p>
+                  <div className="mt-3 rounded-xl bg-[#E7F7E1] border border-green-100 p-3 text-sm text-stone-700 whitespace-pre-line">
+                    {renderThankYouMessage(settings.thank_you_whatsapp_template, {
+                      name: 'Amina Otieno',
+                      link: `${window.location.origin}/invitation/ABC123`,
+                      couple: `${settings.bride_name || 'Bride'} & ${settings.groom_name || 'Groom'}`,
+                      note: 'Your dance moves made the night!',
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    className="mt-2 text-xs text-[#8B5E3C] hover:underline"
+                    onClick={() => setSettings(s => ({ ...s, thank_you_whatsapp_template: DEFAULT_THANK_YOU_TEMPLATE }))}
+                  >
+                    Reset to default
+                  </button>
                 </div>
               </div>
             </SettingsCard>

@@ -113,6 +113,9 @@ export const guestService = {
   markWhatsappInvite: (id, data = {}) => api.post(`/guests/${id}/whatsapp-invite`, data),
   // Undo a WhatsApp invite marked as sent
   unmarkWhatsappInvite: (id) => api.delete(`/guests/${id}/whatsapp-invite`),
+  // After the wedding: record (or undo) the guest's thank-you
+  markThankYou: (id) => api.post(`/guests/${id}/thank-you`),
+  unmarkThankYou: (id) => api.delete(`/guests/${id}/thank-you`),
   
   // Import guests from Excel
   import: (file) => {

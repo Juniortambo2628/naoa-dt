@@ -73,4 +73,15 @@ describe('sorting', () => {
     expect(pick('no_show')).toEqual([2])
     expect(pick('all')).toEqual([1, 2, 3])
   })
+
+  it('finds who came and still needs a thank-you', () => {
+    const list = [
+      { id: 1, rsvp_status: 'confirmed', checked_in_at: '2026-11-14T10:05:00Z', thank_you_sent_at: null },
+      { id: 2, rsvp_status: 'confirmed', checked_in_at: '2026-11-14T10:06:00Z', thank_you_sent_at: '2026-12-01T09:00:00Z' },
+      { id: 3, rsvp_status: 'confirmed', checked_in_at: null, thank_you_sent_at: '2026-12-01T09:00:00Z' },
+    ]
+    const pick = (attended) => list.filter((g) => matchesGuestFilters(g, { ...DEFAULT_GUEST_FILTERS, status: 'all', attended })).map((g) => g.id)
+    expect(pick('to_thank')).toEqual([1])
+    expect(pick('thanked')).toEqual([2, 3])
+  })
 })

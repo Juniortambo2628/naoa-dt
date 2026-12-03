@@ -32,6 +32,7 @@ class Guest extends Model
         'rsvp_message',
         'dietary_notes',
         'personal_message',
+        'thank_you_sent_at',
         'parent_guest_id',
         'save_the_date_method',
         'invitation_via',
@@ -43,6 +44,7 @@ class Guest extends Model
 
     protected $casts = [
         'checked_in_at' => 'datetime',
+        'thank_you_sent_at' => 'datetime',
         'location_updated_at' => 'datetime',
         'location_lat' => 'float',
         'location_lng' => 'float',

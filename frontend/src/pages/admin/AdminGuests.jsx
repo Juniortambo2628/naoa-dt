@@ -18,6 +18,9 @@ import GuestBulkActions from '../../components/admin/GuestBulkActions';
 import { useGuests, useGuestDuplicates, useSettings, useContent } from '../../hooks/useApiHooks';
 import { getWeddingInfo, getCoupleNames } from '../../utils/weddingInfo';
 import { renderWhatsAppMessage } from '../../utils/whatsappMessage';
+import { renderThankYouMessage, thankYouValues, whatsAppLink } from '../../utils/thankYouMessage';
+import { isAfterWedding } from '../../utils/weddingPhase';
+import ThankYouModal from '../../components/admin/ThankYouModal';
 import { useSearch } from '../../context/SearchContext';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
@@ -83,6 +86,8 @@ export default function AdminGuests() {
   const [viewMode, setViewMode] = useState('list');
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [inviteGuest, setInviteGuest] = useState(null);
+  // After the wedding: the guest being thanked (by id, so it follows refetches).
+  const [thankGuestId, setThankGuestId] = useState(null);
   const [isChecklistOpen, setIsChecklistOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [isExportingTracker, setIsExportingTracker] = useState(false);
@@ -700,6 +705,37 @@ ${rows.join('\n')}
   });
   const handleUpdateGuest = updateGuest.run;
 
+  // After the wedding: thank-you messages, and who has been thanked.
+  const afterWedding = isAfterWedding(settingsData, contentData);
+  const coupleNames = getCoupleNames(settingsData, contentData).coupleNames;
+  const thankGuest = thankGuestId ? guests.find(g => g.id === thankGuestId) : null;
+  const markThanked = useAdminAction(
+    (guest, thanked) => (thanked ? guestService.markThankYou(guest.id) : guestService.unmarkThankYou(guest.id)),
+    {
+      key: (guest) => guest.id,
+      error: (_, guest) => `Couldn't update the thank-you for ${guest.name}`,
+      onSuccess: () => refetchGuests(),
+    },
+  );
+  const thankYouText = (guest) => renderThankYouMessage(
+    settingsData?.thank_you_whatsapp_template,
+    thankYouValues(guest, { origin: window.location.origin, couple: coupleNames }),
+  );
+  const handleBulkThankYou = async () => {
+    const targets = guests.filter(g => selectedIds.includes(g.id) && g.phone);
+    const skipped = selectedIds.length - targets.length;
+    if (!targets.length) {
+      toast.error('None of the selected guests has a phone number');
+      return;
+    }
+    toast(`Opening ${targets.length} WhatsApp ${targets.length === 1 ? 'chat' : 'chats'}${skipped ? ` (${skipped} without a phone skipped)` : ''}...`, { icon: '💛' });
+    // Open every chat straight from the click (browsers block tabs opened later),
+    // then record the thank-yous.
+    targets.forEach(guest => window.open(whatsAppLink(guest.phone, thankYouText(guest)), '_blank'));
+    setSelectedIds([]);
+    for (const guest of targets.filter(g => !g.thank_you_sent_at)) await markThanked.run(guest, true);
+  };
+
   const resetAllRsvps = useAdminAction(() => guestService.bulkUpdate(guests.map(g => g.id), { rsvp_status: 'pending' }), {
     key: () => 'reset-all',
     confirm: () => (guests.length
@@ -967,6 +1003,7 @@ ${rows.join('\n')}
         loading={bulkUpdate.pending || bulkResendConfirmation.pending}
         onBulkUpdate={handleBulkUpdate}
         onBulkWhatsApp={handleBulkWhatsApp}
+        onBulkThankYou={afterWedding ? handleBulkThankYou : undefined}
         onBulkSendInvite={handleBulkSendInvite}
         onBulkResendConfirmation={handleBulkResendConfirmation}
         onExportBulk={exportBulk}
@@ -1011,6 +1048,7 @@ ${rows.join('\n')}
         onInlineSave={handleInlineSave}
         onInlineCreate={guestLimitReached ? undefined : handleInlineCreate}
         onInviteRequest={handleInviteRequest}
+        onThankRequest={afterWedding ? (guest) => setThankGuestId(guest.id) : undefined}
         onEdit={handleEdit}
         onDelete={handleDelete}
         onUpdateGuest={handleUpdateGuest}
@@ -1027,6 +1065,16 @@ ${rows.join('\n')}
         onDownloadPdf={downloadGuestPdf}
         onOpenChat={openGuestChat}
         onToggleSent={toggleWhatsAppSent}
+      />
+
+      <ThankYouModal
+        isOpen={Boolean(thankGuest)}
+        onClose={() => setThankGuestId(null)}
+        guest={thankGuest}
+        template={settingsData?.thank_you_whatsapp_template}
+        couple={coupleNames}
+        onUpdateGuest={handleUpdateGuest}
+        onMarkThanked={markThanked.run}
       />
 
       <InvitationActionModal 
