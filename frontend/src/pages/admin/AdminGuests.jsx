@@ -18,9 +18,9 @@ import GuestBulkActions from '../../components/admin/GuestBulkActions';
 import { useGuests, useGuestDuplicates, useSettings, useContent } from '../../hooks/useApiHooks';
 import { getWeddingInfo, getCoupleNames } from '../../utils/weddingInfo';
 import { renderWhatsAppMessage } from '../../utils/whatsappMessage';
-import { renderThankYouMessage, thankYouValues, whatsAppLink } from '../../utils/thankYouMessage';
 import { isAfterWedding } from '../../utils/weddingPhase';
 import ThankYouModal from '../../components/admin/ThankYouModal';
+import { renderThankYouMessage, thankYouValues } from '../../utils/thankYouMessage';
 import { useSearch } from '../../context/SearchContext';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
@@ -86,8 +86,9 @@ export default function AdminGuests() {
   const [viewMode, setViewMode] = useState('list');
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [inviteGuest, setInviteGuest] = useState(null);
-  // After the wedding: the guest being thanked (by id, so it follows refetches).
-  const [thankGuestId, setThankGuestId] = useState(null);
+  // After the wedding: the guests being thanked, one at a time (by id, so the
+  // modal follows refetches). One guest from the heart; several from the bulk bar.
+  const [thankQueue, setThankQueue] = useState({ ids: [], index: 0 });
   const [isChecklistOpen, setIsChecklistOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [isExportingTracker, setIsExportingTracker] = useState(false);
@@ -708,7 +709,9 @@ ${rows.join('\n')}
   // After the wedding: thank-you messages, and who has been thanked.
   const afterWedding = isAfterWedding(settingsData, contentData);
   const coupleNames = getCoupleNames(settingsData, contentData).coupleNames;
+  const thankGuestId = thankQueue.ids[thankQueue.index];
   const thankGuest = thankGuestId ? guests.find(g => g.id === thankGuestId) : null;
+  const closeThankQueue = () => setThankQueue({ ids: [], index: 0 });
   const markThanked = useAdminAction(
     (guest, thanked) => (thanked ? guestService.markThankYou(guest.id) : guestService.unmarkThankYou(guest.id)),
     {
@@ -717,23 +720,75 @@ ${rows.join('\n')}
       onSuccess: () => refetchGuests(),
     },
   );
-  const thankYouText = (guest) => renderThankYouMessage(
-    settingsData?.thank_you_whatsapp_template,
-    thankYouValues(guest, { origin: window.location.origin, couple: coupleNames }),
-  );
-  const handleBulkThankYou = async () => {
-    const targets = guests.filter(g => selectedIds.includes(g.id) && g.phone);
-    const skipped = selectedIds.length - targets.length;
+  const nextThankYou = () => setThankQueue(q => {
+    if (q.index + 1 < q.ids.length) return { ...q, index: q.index + 1 };
+    toast.success(`Done — that was the last of ${q.ids.length} guests 💛`);
+    return { ids: [], index: 0 };
+  });
+  // Bulk: step through the selected guests, not yet thanked first.
+  const handleBulkThankYou = () => {
+    const selected = guests.filter(g => selectedIds.includes(g.id));
+    const ordered = [...selected.filter(g => !g.thank_you_sent_at), ...selected.filter(g => g.thank_you_sent_at)];
+    if (!ordered.length) return;
+    setThankQueue({ ids: ordered.map(g => g.id), index: 0 });
+    setSelectedIds([]);
+  };
+  // Bulk email: one tap for everyone selected with an email address. Each
+  // guest's message comes from the thank-you template; the server sends them
+  // in batches of 10 and marks each guest as thanked.
+  const THANK_YOU_EMAIL_BATCH = 10;
+  const emailThankYous = useAdminAction((messages) => guestService.emailThankYous(messages), {
+    key: () => 'thank-you-email',
+    error: "Couldn't send some thank-you emails",
+  });
+  const handleBulkEmailThankYou = async () => {
+    const selected = guests.filter(g => selectedIds.includes(g.id));
+    const targets = selected.filter(g => g.email);
+    const noEmail = selected.length - targets.length;
+    const already = targets.filter(g => g.thank_you_sent_at).length;
     if (!targets.length) {
-      toast.error('None of the selected guests has a phone number');
+      toast.error('None of the selected guests has an email address');
       return;
     }
-    toast(`Opening ${targets.length} WhatsApp ${targets.length === 1 ? 'chat' : 'chats'}${skipped ? ` (${skipped} without a phone skipped)` : ''}...`, { icon: '💛' });
-    // Open every chat straight from the click (browsers block tabs opened later),
-    // then record the thank-yous.
-    targets.forEach(guest => window.open(whatsAppLink(guest.phone, thankYouText(guest)), '_blank'));
+    const notes = [
+      already && `${already} already thanked will get it again.`,
+      noEmail && `${noEmail} without an email will be skipped.`,
+    ].filter(Boolean).join(' ');
+    if (!await confirmAction({
+      title: `Email a thank-you to ${targets.length} ${targets.length === 1 ? 'guest' : 'guests'}?`,
+      message: `Each gets the message from Settings → After the Wedding, with their name, personal note and a link to their page. ${notes}`.trim(),
+      confirmLabel: 'Send emails',
+    })) return;
+
     setSelectedIds([]);
-    for (const guest of targets.filter(g => !g.thank_you_sent_at)) await markThanked.run(guest, true);
+    const progress = toast.loading(`Sending thank-you emails… 0 of ${targets.length}`);
+    let sent = 0;
+    let failed = 0;
+    for (let i = 0; i < targets.length; i += THANK_YOU_EMAIL_BATCH) {
+      const batch = targets.slice(i, i + THANK_YOU_EMAIL_BATCH);
+      const res = await emailThankYous.run(batch.map(guest => ({
+        guest_id: guest.id,
+        message: renderThankYouMessage(settingsData?.thank_you_whatsapp_template, thankYouValues(guest, { origin: window.location.origin, couple: coupleNames })),
+      })));
+      sent += res?.data?.sent?.length ?? 0;
+      failed += res ? (res.data?.failed?.length ?? 0) : batch.length;
+      toast.loading(`Sending thank-you emails… ${Math.min(i + batch.length, targets.length)} of ${targets.length}`, { id: progress });
+    }
+    refetchGuests();
+    if (failed) toast.error(`${sent} sent, ${failed} not sent — try those again`, { id: progress, duration: 8000 });
+    else toast.success(`${sent} thank-you ${sent === 1 ? 'email' : 'emails'} sent 💛`, { id: progress });
+  };
+  // Bulk: thanked in person or elsewhere.
+  const handleBulkMarkThanked = async () => {
+    const targets = guests.filter(g => selectedIds.includes(g.id) && !g.thank_you_sent_at);
+    if (!targets.length) {
+      toast('Everyone selected is already marked as thanked');
+      return;
+    }
+    if (!await confirmAction(`Mark ${targets.length} ${targets.length === 1 ? 'guest' : 'guests'} as thanked?`)) return;
+    for (const guest of targets) await markThanked.run(guest, true);
+    toast.success(`Marked ${targets.length} as thanked`);
+    setSelectedIds([]);
   };
 
   const resetAllRsvps = useAdminAction(() => guestService.bulkUpdate(guests.map(g => g.id), { rsvp_status: 'pending' }), {
@@ -1004,6 +1059,8 @@ ${rows.join('\n')}
         onBulkUpdate={handleBulkUpdate}
         onBulkWhatsApp={handleBulkWhatsApp}
         onBulkThankYou={afterWedding ? handleBulkThankYou : undefined}
+        onBulkMarkThanked={afterWedding ? handleBulkMarkThanked : undefined}
+        onBulkEmailThankYou={afterWedding ? handleBulkEmailThankYou : undefined}
         onBulkSendInvite={handleBulkSendInvite}
         onBulkResendConfirmation={handleBulkResendConfirmation}
         onExportBulk={exportBulk}
@@ -1048,7 +1105,7 @@ ${rows.join('\n')}
         onInlineSave={handleInlineSave}
         onInlineCreate={guestLimitReached ? undefined : handleInlineCreate}
         onInviteRequest={handleInviteRequest}
-        onThankRequest={afterWedding ? (guest) => setThankGuestId(guest.id) : undefined}
+        onThankRequest={afterWedding ? (guest) => setThankQueue({ ids: [guest.id], index: 0 }) : undefined}
         onEdit={handleEdit}
         onDelete={handleDelete}
         onUpdateGuest={handleUpdateGuest}
@@ -1069,7 +1126,9 @@ ${rows.join('\n')}
 
       <ThankYouModal
         isOpen={Boolean(thankGuest)}
-        onClose={() => setThankGuestId(null)}
+        onClose={closeThankQueue}
+        step={thankQueue.ids.length > 1 ? { index: thankQueue.index, total: thankQueue.ids.length } : undefined}
+        onNext={thankQueue.ids.length > 1 ? nextThankYou : undefined}
         guest={thankGuest}
         template={settingsData?.thank_you_whatsapp_template}
         couple={coupleNames}

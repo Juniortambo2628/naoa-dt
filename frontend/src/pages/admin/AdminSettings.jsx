@@ -532,7 +532,7 @@ export default function AdminSettings() {
                 </div>
                 <div>
                   <label htmlFor="thank-you-template" className="block text-sm font-medium text-stone-700 mb-1">Thank-you message to guests</label>
-                  <p className="mb-2 text-xs text-stone-500">Pre-filled when you tap the heart on a guest in Guests (WhatsApp, email or copy), or select guests and choose Thank on WhatsApp. Tap to insert:</p>
+                  <p className="mb-2 text-xs text-stone-500">Pre-filled when you tap the heart on a guest in Guests (WhatsApp, email or copy), or select guests and choose Send thank-yous to go through them one by one. Tap to insert:</p>
                   <div className="flex flex-wrap gap-1.5 mb-2">
                     {THANK_YOU_PLACEHOLDERS.map(p => (
                       <button
