@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, Download, FileImage, FileText, MessageCircle, Mail, Send, RotateCcw, Trash2, X, CheckCircle, XCircle, Tags, Heart } from 'lucide-react';
+import { ChevronDown, Download, FileImage, FileText, MessageCircle, Mail, Send, RotateCcw, Trash2, X, CheckCircle, XCircle, Tags, Heart, HeartHandshake } from 'lucide-react';
 import { confirmAction } from '../../utils/feedback';
 import Button from '../Button';
 import useRole from '../../hooks/useRole';
@@ -15,6 +15,7 @@ export default function GuestBulkActions({
   onBulkUpdate,
   onBulkWhatsApp,
   onBulkThankYou,
+  onBulkMarkThanked,
   onBulkSendInvite,
   onBulkResendConfirmation,
   onExportBulk,
@@ -169,8 +170,9 @@ export default function GuestBulkActions({
               </div>
 
               {[
-                // After the wedding only: one WhatsApp chat per guest, thank-you pre-filled.
-                ...(onBulkThankYou ? [{ label: 'Thank on WhatsApp', icon: Heart, onClick: onBulkThankYou }] : []),
+                // After the wedding only: thank the selected guests one by one, or mark them thanked.
+                ...(onBulkThankYou ? [{ label: 'Send thank-yous', icon: Heart, onClick: onBulkThankYou }] : []),
+                ...(onBulkMarkThanked ? [{ label: 'Mark Thanked', icon: HeartHandshake, onClick: onBulkMarkThanked }] : []),
                 { label: 'Set Group', icon: Tags, onClick: onBulkSetGroup },
                 { label: 'Mark Confirmed', icon: CheckCircle, confirm: 'Mark {n} selected guests as confirmed?', update: { rsvp_status: 'confirmed' } },
                 { label: 'Mark Declined', icon: XCircle, confirm: 'Mark {n} selected guests as declined?', update: { rsvp_status: 'declined' } },
