@@ -33,6 +33,7 @@ class Guest extends Model
         'dietary_notes',
         'personal_message',
         'thank_you_sent_at',
+        'thank_you_via',
         'parent_guest_id',
         'save_the_date_method',
         'invitation_via',

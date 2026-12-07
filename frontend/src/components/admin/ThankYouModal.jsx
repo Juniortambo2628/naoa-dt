@@ -4,13 +4,13 @@ import { Heart, MessageCircle, Mail, Copy, X, Check, Undo2, SkipForward, Chevron
 import { toast } from 'react-hot-toast';
 import Overlay from '../Overlay';
 import Button from '../Button';
-import { renderThankYouMessage, thankYouValues, whatsAppLink, emailLink } from '../../utils/thankYouMessage';
+import { renderThankYouMessage, thankYouValues, whatsAppLink, emailLink, thankedLabel } from '../../utils/thankYouMessage';
 
 /**
  * After the wedding: say thank you to one guest. The personal note is saved
  * on the guest (it also shows on their page as "A thank-you, just for you");
  * the message can be tweaked for this send, then goes out on WhatsApp, by
- * email or copied. Sending marks the guest as thanked.
+ * email or copied. Sending marks the guest as thanked, and how.
  *
  * In bulk (several guests selected), `step` says where we are and `onNext`
  * moves to the next guest after each send, so every message goes out from
@@ -45,11 +45,11 @@ export default function ThankYouModal({ isOpen, onClose, guest, template, couple
     await onUpdateGuest(guest, { personal_message: note });
   };
 
-  const send = async (url) => {
+  const send = async (url, via) => {
     // Open WhatsApp first, straight from the click, so it isn't blocked.
     const tab = url.startsWith('mailto:') ? null : window.open(url, '_blank');
     await saveNote();
-    if (!thanked) await onMarkThanked(guest, true);
+    if (!thanked) await onMarkThanked(guest, true, via);
     if (!tab) window.location.href = url;
     finish();
   };
@@ -63,7 +63,7 @@ export default function ThankYouModal({ isOpen, onClose, guest, template, couple
       return;
     }
     await saveNote();
-    if (!thanked) await onMarkThanked(guest, true);
+    if (!thanked) await onMarkThanked(guest, true, 'copy');
   };
 
   const channelButton = 'flex flex-col items-center gap-2 p-4 rounded-2xl border-2 border-stone-100 bg-white transition-all disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed';
@@ -91,7 +91,7 @@ export default function ThankYouModal({ isOpen, onClose, guest, template, couple
                 </h3>
                 <p className="text-sm text-stone-500 mt-1">
                   {thanked
-                    ? `Thanked on ${new Date(guest.thank_you_sent_at).toLocaleDateString()}`
+                    ? thankedLabel(guest)
                     : guest.checked_in_at ? 'Came to the wedding' : 'Not thanked yet'}
                 </p>
               </div>
@@ -138,7 +138,7 @@ export default function ThankYouModal({ isOpen, onClose, guest, template, couple
                   className={`${channelButton} hover:border-green-200 hover:bg-green-50`}
                   disabled={!guest.phone}
                   title={guest.phone ? `WhatsApp ${guest.phone}` : 'No phone number'}
-                  onClick={() => send(whatsAppLink(guest.phone, message))}
+                  onClick={() => send(whatsAppLink(guest.phone, message), 'whatsapp')}
                 >
                   <MessageCircle className="w-6 h-6 text-green-600" aria-hidden="true" />
                   <span className="text-sm font-bold text-stone-800">WhatsApp</span>
@@ -148,7 +148,7 @@ export default function ThankYouModal({ isOpen, onClose, guest, template, couple
                   className={`${channelButton} hover:border-[#A67B5B]/30 hover:bg-[#A67B5B]/5`}
                   disabled={!guest.email}
                   title={guest.email ? `Email ${guest.email}` : 'No email address'}
-                  onClick={() => send(emailLink(guest.email, `Thank you, ${guest.name}! — ${couple}`, message))}
+                  onClick={() => send(emailLink(guest.email, `Thank you, ${guest.name}! — ${couple}`, message), 'email')}
                 >
                   <Mail className="w-6 h-6 text-[#A67B5B]" aria-hidden="true" />
                   <span className="text-sm font-bold text-stone-800">Email</span>
@@ -173,7 +173,7 @@ export default function ThankYouModal({ isOpen, onClose, guest, template, couple
                 {thanked ? (
                   <Button edit size="sm" variant="secondary" icon={Undo2} onClick={() => onMarkThanked(guest, false)}>Not thanked yet</Button>
                 ) : (
-                  <Button edit size="sm" variant="secondary" icon={Check} onClick={async () => { await saveNote(); await onMarkThanked(guest, true); finish(); }}>Mark as thanked</Button>
+                  <Button edit size="sm" variant="secondary" icon={Check} onClick={async () => { await saveNote(); await onMarkThanked(guest, true, 'in_person'); finish(); }}>Mark as thanked</Button>
                 )}
                 {inQueue && (
                   <Button size="sm" variant="secondary" icon={thanked ? ChevronRight : SkipForward} onClick={async () => { await saveNote(); onNext(); }}>

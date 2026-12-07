@@ -7,9 +7,10 @@ const values = thankYouValues(guest, { origin: 'https://example.com', couple: 'D
 describe('thank-you message', () => {
   it('fills the default template with the guest, their note and their page', () => {
     const text = renderThankYouMessage('', values);
-    expect(text).toContain('Dear *Amina Otieno*');
+    expect(text).toContain('Hi *Amina*,');
+    expect(text).toContain('Thank you so much for being a part of our special day.');
     expect(text).toContain('Your dance moves made the night!');
-    expect(text).toContain('https://example.com/invitation/ABC123');
+    expect(text).toContain('https://example.com/t/ABC123');
     expect(text).toContain('Dinah & Tze Ren');
     expect(text).not.toMatch(/\{\w+\}/);
   });
@@ -21,7 +22,7 @@ describe('thank-you message', () => {
   });
 
   it('uses a custom template', () => {
-    expect(renderThankYouMessage('Asante {name}! {link}', values)).toBe('Asante Amina Otieno! https://example.com/invitation/ABC123');
+    expect(renderThankYouMessage('Asante {name}! {link}', values)).toBe('Asante Amina Otieno! https://example.com/t/ABC123');
   });
 
   it('builds WhatsApp and email links', () => {

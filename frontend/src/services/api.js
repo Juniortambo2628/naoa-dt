@@ -114,7 +114,7 @@ export const guestService = {
   // Undo a WhatsApp invite marked as sent
   unmarkWhatsappInvite: (id) => api.delete(`/guests/${id}/whatsapp-invite`),
   // After the wedding: record (or undo) the guest's thank-you
-  markThankYou: (id) => api.post(`/guests/${id}/thank-you`),
+  markThankYou: (id, via) => api.post(`/guests/${id}/thank-you`, via ? { via } : {}),
   unmarkThankYou: (id) => api.delete(`/guests/${id}/thank-you`),
   // Email thank-yous: [{ guest_id, message }], up to 25 per call
   emailThankYous: (messages) => api.post('/guests/thank-you/email', { messages }),

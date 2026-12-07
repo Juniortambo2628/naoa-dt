@@ -9,6 +9,7 @@ import AdminPagination from './AdminPagination';
 import EmptyState from './EmptyState';
 import Button from '../Button';
 import { confirmAction } from '../../utils/feedback';
+import { thankedLabel } from '../../utils/thankYouMessage';
 import { RSVP_STATUSES, RSVP_ORDER, rsvpStatus, isInviteSent } from '../../utils/rsvp';
 
 const RESET_RSVP = { rsvp_status: 'pending', rsvp_message: null, dietary_notes: null };
@@ -51,7 +52,7 @@ function GuestActions({ guest, onInviteRequest, onThankRequest, onEdit, onUpdate
           icon={Heart}
           onClick={() => onThankRequest(guest)}
           className={guest.thank_you_sent_at ? 'text-rose-600 [&_svg]:fill-current' : ''}
-          title={guest.thank_you_sent_at ? `Thanked ${new Date(guest.thank_you_sent_at).toLocaleDateString()} — send again` : 'Say thank you'}
+          title={guest.thank_you_sent_at ? `${thankedLabel(guest)} — send again` : 'Say thank you'}
           aria-label={`Thank-you for ${guest.name}`}
         />
       )}
