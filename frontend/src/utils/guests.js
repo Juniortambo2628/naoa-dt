@@ -41,7 +41,17 @@ export const ATTENDANCE_FILTERS = [
   { id: 'thanked', label: 'Thanked' },
 ];
 
-export const DEFAULT_GUEST_FILTERS = { status: 'active', group: 'all', invite: 'all', needs: 'none', attended: 'all' };
+/** How a guest can be reached — e.g. "Has email" before emailing thank-yous in bulk. */
+export const CONTACT_FILTERS = [
+  { id: 'all', label: 'Any' },
+  { id: 'email', label: 'Has email' },
+  { id: 'phone', label: 'Has phone' },
+  { id: 'email_only', label: 'Email, no phone' },
+  { id: 'phone_only', label: 'Phone, no email' },
+  { id: 'none', label: 'No phone or email' },
+];
+
+export const DEFAULT_GUEST_FILTERS = { status: 'active', group: 'all', invite: 'all', needs: 'none', attended: 'all', contact: 'all' };
 
 /** Read filters from URL search params, falling back to the defaults. */
 export function filtersFromParams(params) {
@@ -55,6 +65,7 @@ export function filtersFromParams(params) {
     invite: pick('invite', INVITE_FILTERS),
     needs: pick('needs', NEEDS_FILTERS),
     attended: pick('attended', ATTENDANCE_FILTERS),
+    contact: pick('contact', CONTACT_FILTERS),
   };
 }
 
@@ -95,12 +106,26 @@ export function matchesAttendance(guest, attended = 'all') {
   return true;
 }
 
+const hasText = (value) => Boolean(value && String(value).trim());
+
+export function matchesContact(guest, contact = 'all') {
+  const email = hasText(guest.email);
+  const phone = hasText(guest.phone);
+  if (contact === 'email') return email;
+  if (contact === 'phone') return phone;
+  if (contact === 'email_only') return email && !phone;
+  if (contact === 'phone_only') return phone && !email;
+  if (contact === 'none') return !email && !phone;
+  return true;
+}
+
 export function matchesGuestFilters(guest, filters, ctx = {}) {
   return matchesStatus(guest, filters.status)
     && (filters.group === 'all' || (guest.group || '') === filters.group)
     && (filters.invite === 'all' || (filters.invite === 'sent') === isInviteSent(guest))
     && (NEEDS[filters.needs] || NEEDS.none)(guest, ctx)
-    && matchesAttendance(guest, filters.attended);
+    && matchesAttendance(guest, filters.attended)
+    && matchesContact(guest, filters.contact);
 }
 
 /** Free-text search across name, email, group and code; phone by digits. */
