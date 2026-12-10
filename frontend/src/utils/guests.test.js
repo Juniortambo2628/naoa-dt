@@ -13,7 +13,7 @@ const guests = [
 describe('guest filters', () => {
   it('round-trips URL params and ignores unknown values', () => {
     const f = filtersFromParams(new URLSearchParams('status=pending&invite=unsent&needs=bogus&group=Family'))
-    expect(f).toEqual({ status: 'pending', group: 'Family', invite: 'unsent', needs: 'none', attended: 'all' })
+    expect(f).toEqual({ status: 'pending', group: 'Family', invite: 'unsent', needs: 'none', attended: 'all', contact: 'all' })
     expect(filtersToParams(f)).toEqual({ status: 'pending', group: 'Family', invite: 'unsent' })
   })
 
@@ -83,5 +83,23 @@ describe('sorting', () => {
     const pick = (attended) => list.filter((g) => matchesGuestFilters(g, { ...DEFAULT_GUEST_FILTERS, status: 'all', attended })).map((g) => g.id)
     expect(pick('to_thank')).toEqual([1])
     expect(pick('thanked')).toEqual([2, 3])
+  })
+
+  it('filters by how a guest can be reached', () => {
+    const list = [
+      { id: 1, rsvp_status: 'confirmed', email: 'a@x.com', phone: '0712' },
+      { id: 2, rsvp_status: 'confirmed', email: 'b@x.com', phone: null },
+      { id: 3, rsvp_status: 'confirmed', email: '', phone: '0722' },
+      { id: 4, rsvp_status: 'confirmed', email: '  ', phone: null },
+    ]
+    const pick = (contact) => list.filter((g) => matchesGuestFilters(g, { ...DEFAULT_GUEST_FILTERS, contact })).map((g) => g.id)
+    expect(pick('all')).toEqual([1, 2, 3, 4])
+    expect(pick('email')).toEqual([1, 2])
+    expect(pick('phone')).toEqual([1, 3])
+    expect(pick('email_only')).toEqual([2])
+    expect(pick('phone_only')).toEqual([3])
+    expect(pick('none')).toEqual([4])
+    expect(filtersFromParams(new URLSearchParams('contact=email')).contact).toBe('email')
+    expect(filtersFromParams(new URLSearchParams('contact=fax')).contact).toBe('all')
   })
 })

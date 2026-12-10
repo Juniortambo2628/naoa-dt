@@ -31,7 +31,7 @@ import useAdminAction from '../../hooks/useAdminAction';
 import useSavedViews from '../../hooks/useSavedViews';
 import {
   STATUS_FILTERS, INVITE_FILTERS, NEEDS_FILTERS, DEFAULT_GUEST_FILTERS, DEFAULT_GUEST_SORT, GUEST_SORTS,
-  filtersFromParams, filtersToParams, matchesGuestFilters, matchesGuestSearch, matchesStatus, ATTENDANCE_FILTERS,
+  filtersFromParams, filtersToParams, matchesGuestFilters, matchesGuestSearch, matchesStatus, ATTENDANCE_FILTERS, CONTACT_FILTERS,
   guestStats, guestGroups, sortGuests, nextSort,
 } from '../../utils/guests';
 
@@ -1027,6 +1027,14 @@ ${rows.join('\n')}
               value: filters.attended,
               onChange: (attended) => applyFilters({ attended }),
               options: ATTENDANCE_FILTERS.map(f => ({ ...f, count: f.id === 'all' ? undefined : countWith({ attended: f.id }) })),
+            },
+            {
+              id: 'contact',
+              label: 'Contact',
+              defaultValue: DEFAULT_GUEST_FILTERS.contact,
+              value: filters.contact,
+              onChange: (contact) => applyFilters({ contact }),
+              options: CONTACT_FILTERS.map(f => ({ ...f, count: f.id === 'all' ? undefined : countWith({ contact: f.id }) })),
             },
             {
               id: 'needs',
