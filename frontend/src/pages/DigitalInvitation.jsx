@@ -27,6 +27,7 @@ import { isAfterWedding, sectionsForPhase, thankYouMessage } from '../utils/wedd
 import AfricaThankYou from '../components/AfricaThankYou';
 import InvitePhotos from '../components/invite/InvitePhotos';
 import PersonalNote from '../components/invite/PersonalNote';
+import SharePhotosPrompt from '../components/invite/SharePhotosPrompt';
 
 const parseTheme = (raw) => {
     if (!raw) return null;
@@ -428,6 +429,9 @@ export default function DigitalInvitation() {
 
             {/* Floating quick actions: Where are you · My travel details · Seating chart */}
             {show.quickActions && <GuestQuickActions guestCode={code} guest={guest} settings={settings} after={after} />}
+
+            {/* After the wedding: once, an invitation to add their own photos. */}
+            <SharePhotosPrompt guestCode={code} enabled={after} />
         </div>
     );
 }

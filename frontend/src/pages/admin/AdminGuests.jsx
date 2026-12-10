@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Users, Plus, Trash2, FileImage, FileText, Upload, MessageCircle, ListChecks, Download, UserCheck, Clock, UserX, Send, CopyCheck, ClipboardList } from 'lucide-react';
+import { Users, Plus, Trash2, FileImage, FileText, Upload, MessageCircle, ListChecks, Download, UserCheck, Clock, UserX, Send, CopyCheck, ClipboardList, Heart } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { guestService, invitationService } from '../../services/api';
 import GuestModal from '../../components/admin/GuestModal';
@@ -20,6 +20,7 @@ import { getWeddingInfo, getCoupleNames } from '../../utils/weddingInfo';
 import { renderWhatsAppMessage } from '../../utils/whatsappMessage';
 import { isAfterWedding } from '../../utils/weddingPhase';
 import ThankYouModal from '../../components/admin/ThankYouModal';
+import ThankYouChecklistModal from '../../components/admin/ThankYouChecklistModal';
 import { renderThankYouMessage, thankYouValues } from '../../utils/thankYouMessage';
 import { useSearch } from '../../context/SearchContext';
 import JSZip from 'jszip';
@@ -89,6 +90,7 @@ export default function AdminGuests() {
   // After the wedding: the guests being thanked, one at a time (by id, so the
   // modal follows refetches). One guest from the heart; several from the bulk bar.
   const [thankQueue, setThankQueue] = useState({ ids: [], index: 0 });
+  const [isThankChecklistOpen, setIsThankChecklistOpen] = useState(false);
   const [isChecklistOpen, setIsChecklistOpen] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
   const [isExportingTracker, setIsExportingTracker] = useState(false);
@@ -713,7 +715,7 @@ ${rows.join('\n')}
   const thankGuest = thankGuestId ? guests.find(g => g.id === thankGuestId) : null;
   const closeThankQueue = () => setThankQueue({ ids: [], index: 0 });
   const markThanked = useAdminAction(
-    (guest, thanked) => (thanked ? guestService.markThankYou(guest.id) : guestService.unmarkThankYou(guest.id)),
+    (guest, thanked, via) => (thanked ? guestService.markThankYou(guest.id, via) : guestService.unmarkThankYou(guest.id)),
     {
       key: (guest) => guest.id,
       error: (_, guest) => `Couldn't update the thank-you for ${guest.name}`,
@@ -786,7 +788,7 @@ ${rows.join('\n')}
       return;
     }
     if (!await confirmAction(`Mark ${targets.length} ${targets.length === 1 ? 'guest' : 'guests'} as thanked?`)) return;
-    for (const guest of targets) await markThanked.run(guest, true);
+    for (const guest of targets) await markThanked.run(guest, true, 'in_person');
     toast.success(`Marked ${targets.length} as thanked`);
     setSelectedIds([]);
   };
@@ -948,6 +950,12 @@ ${rows.join('\n')}
       icon: ClipboardList,
       onClick: () => navigate('/admin/dashboard/guests/usher-kit'),
     },
+    ...(afterWedding ? [{
+      id: 'thank-you-checklist',
+      label: 'Thank-you Checklist',
+      icon: Heart,
+      onClick: () => setIsThankChecklistOpen(true),
+    }] : []),
     {
       id: 'whatsapp-checklist',
       label: 'WhatsApp Checklist',
@@ -1122,6 +1130,14 @@ ${rows.join('\n')}
         onDownloadPdf={downloadGuestPdf}
         onOpenChat={openGuestChat}
         onToggleSent={toggleWhatsAppSent}
+      />
+
+      <ThankYouChecklistModal
+        isOpen={isThankChecklistOpen}
+        onClose={() => setIsThankChecklistOpen(false)}
+        guests={guests}
+        onThank={(guest) => setThankQueue({ ids: [guest.id], index: 0 })}
+        onToggleThanked={(guest, thanked) => markThanked.run(guest, thanked, 'in_person')}
       />
 
       <ThankYouModal

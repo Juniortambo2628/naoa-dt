@@ -557,7 +557,7 @@ export default function AdminSettings() {
                   <div className="mt-3 rounded-xl bg-[#E7F7E1] border border-green-100 p-3 text-sm text-stone-700 whitespace-pre-line">
                     {renderThankYouMessage(settings.thank_you_whatsapp_template, {
                       name: 'Amina Otieno',
-                      link: `${window.location.origin}/invitation/ABC123`,
+                      link: `${window.location.origin}/t/ABC123`,
                       couple: `${settings.bride_name || 'Bride'} & ${settings.groom_name || 'Groom'}`,
                       note: 'Your dance moves made the night!',
                     })}

@@ -19,6 +19,14 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class GuestTrackerSheet extends DefaultValueBinder implements FromCollection, WithColumnWidths, WithCustomValueBinder, WithHeadings, WithMapping, WithStyles, WithTitle
 {
+    /** After the wedding: how each guest was thanked (guests.thank_you_via). */
+    private const THANKED_VIA = [
+        'whatsapp' => 'WhatsApp',
+        'email' => 'Email',
+        'copy' => 'Copied message',
+        'in_person' => 'In person',
+    ];
+
     public function __construct(
         protected string $title,
         protected Collection $guests,
@@ -50,6 +58,9 @@ class GuestTrackerSheet extends DefaultValueBinder implements FromCollection, Wi
             'Invitation Link',
             'WhatsApp Message',
             'WhatsApp Link (opens chat with message)',
+            'Thanked',
+            'Thanked On',
+            'Thanked Via',
         ];
     }
 
@@ -71,6 +82,9 @@ class GuestTrackerSheet extends DefaultValueBinder implements FromCollection, Wi
             $this->builder->invitationUrl($guest),
             $this->builder->whatsappText($guest),
             $this->builder->whatsappLink($guest) ?? '',
+            $guest->thank_you_sent_at ? 'Thanked' : 'Not thanked yet',
+            $guest->thank_you_sent_at?->format('Y-m-d H:i') ?? '',
+            self::THANKED_VIA[$guest->thank_you_via] ?? '',
         ];
     }
 
@@ -84,7 +98,7 @@ class GuestTrackerSheet extends DefaultValueBinder implements FromCollection, Wi
 
     public function columnWidths(): array
     {
-        return ['A' => 28, 'B' => 18, 'C' => 28, 'D' => 14, 'E' => 16, 'F' => 16, 'G' => 17, 'H' => 10, 'I' => 12, 'J' => 40, 'K' => 60, 'L' => 40];
+        return ['A' => 28, 'B' => 18, 'C' => 28, 'D' => 14, 'E' => 16, 'F' => 16, 'G' => 17, 'H' => 10, 'I' => 12, 'J' => 40, 'K' => 60, 'L' => 40, 'M' => 16, 'N' => 17, 'O' => 16];
     }
 
     public function styles(Worksheet $sheet): array

@@ -18,6 +18,7 @@ use App\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 
 class GuestController extends Controller
 {
@@ -231,13 +232,20 @@ class GuestController extends Controller
         ], 'Invitation marked as sent via WhatsApp');
     }
 
+    /** How a thank-you can go out (guests.thank_you_via). */
+    public const THANK_YOU_CHANNELS = ['whatsapp', 'email', 'copy', 'in_person'];
+
     /**
-     * Record that the couple thanked this guest (after the wedding), so the
-     * guest list can show who still needs a thank-you.
+     * Record that the couple thanked this guest (after the wedding), and how,
+     * so the guest list and the thank-you checklist show who still needs one.
      */
-    public function markThankYouSent(Guest $guest)
+    public function markThankYouSent(Request $request, Guest $guest)
     {
-        $guest->update(['thank_you_sent_at' => now()]);
+        $data = $request->validate([
+            'via' => ['nullable', 'string', Rule::in(self::THANK_YOU_CHANNELS)],
+        ]);
+
+        $guest->update(['thank_you_sent_at' => now(), 'thank_you_via' => $data['via'] ?? null]);
 
         return $this->successResponse($guest->fresh(), 'Thank-you marked as sent');
     }
@@ -272,7 +280,7 @@ class GuestController extends Controller
 
             try {
                 Mail::to($guest->email)->send(new GuestThankYou($guest, $item['message'], $data['subject'] ?? null));
-                $guest->update(['thank_you_sent_at' => now()]);
+                $guest->update(['thank_you_sent_at' => now(), 'thank_you_via' => 'email']);
                 $sent[] = $guest->id;
             } catch (\Exception $e) {
                 Log::error("Thank-you email failed for guest {$guest->id}: ".$e->getMessage());
@@ -289,7 +297,7 @@ class GuestController extends Controller
     /** Undo "thanked" (e.g. ticked by mistake). */
     public function unmarkThankYouSent(Guest $guest)
     {
-        $guest->update(['thank_you_sent_at' => null]);
+        $guest->update(['thank_you_sent_at' => null, 'thank_you_via' => null]);
 
         return $this->successResponse($guest->fresh(), 'Thank-you unmarked');
     }

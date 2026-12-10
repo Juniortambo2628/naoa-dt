@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\Guest;
+use App\Support\ThankYouShare;
 use App\Support\WeddingInfo;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
@@ -13,7 +14,8 @@ use Illuminate\Queue\SerializesModels;
 /**
  * After the wedding: the couple's thank-you to one guest. The message is
  * written in Admin (from the thank-you template, perhaps tweaked for this
- * guest) and sent as is, with a button to the guest's own page.
+ * guest) and sent as is, under the Africa thank-you card, with six favourite
+ * photos, a button to the guest's own page and an invitation to add photos.
  */
 class GuestThankYou extends Mailable
 {
@@ -36,12 +38,19 @@ class GuestThankYou extends Mailable
 
     public function content(): Content
     {
+        $frontend = ThankYouShare::frontendUrl();
+        $photos = ThankYouShare::favourites(6);
+
         return new Content(
             view: 'emails.guest-thank-you',
             with: [
                 'subject' => $this->subjectText,
                 'messageHtml' => self::toHtml($this->messageText),
-                'pageUrl' => rtrim(config('app.frontend_url'), '/').'/invitation/'.$this->guest->unique_code,
+                'pageUrl' => $frontend.'/invitation/'.rawurlencode($this->guest->unique_code),
+                'uploadUrl' => $frontend.'/gallery?share=1',
+                'cardUrl' => ThankYouShare::cardImage()['url'] ?? null,
+                'photos' => $photos->map(fn ($item) => ThankYouShare::absoluteUrl($item->thumb_url ?: $item->image_url))->values()->all(),
+                'morePhotos' => max(0, ThankYouShare::visiblePhotoCount() - $photos->count()),
             ],
         );
     }
