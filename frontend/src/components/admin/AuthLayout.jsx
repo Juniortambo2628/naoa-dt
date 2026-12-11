@@ -15,7 +15,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45 }}
-        className="w-full max-w-6xl grid lg:grid-cols-2 gap-3 p-3 rounded-[2rem] bg-[#FBF8F5] border border-white shadow-[0_30px_80px_-30px_rgba(74,63,53,0.35)]"
+        className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-3 p-3 rounded-[2rem] bg-[#FBF8F5] border border-white shadow-[0_30px_80px_-30px_rgba(74,63,53,0.35)]"
       >
         <section className="flex flex-col px-5 py-8 sm:px-10 lg:px-14 lg:py-12">
           <a href="/" className="flex items-center gap-2.5 self-start" aria-label="Back to the wedding website">

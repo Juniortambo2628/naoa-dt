@@ -317,7 +317,7 @@ export default function AdminSettings() {
             {activeSection.id === 'wedding' && (
             <SettingsCard icon={Heart} title="Wedding Details" description="The couple, date and venue — used across the site, invitations and emails.">
               <div className="space-y-5">
-                <div className="grid sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <AdminInput
                     label="Bride's Name"
                     type="text"
@@ -394,7 +394,7 @@ export default function AdminSettings() {
             {activeSection.id === 'venue' && (
             <SettingsCard icon={MapPin} title="Venue Location" description="Venue name, address and map coordinates for invitations.">
               <div className="space-y-5">
-                <div className="grid sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <AdminInput
                     label="Venue Name"
                     type="text"

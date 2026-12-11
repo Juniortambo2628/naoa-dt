@@ -132,7 +132,7 @@ export default function ShareModal({ isOpen, onClose }) {
           <p className="text-sm text-stone-600">
             Invite someone to plan with you. They get an email with a link to set their password.
           </p>
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <AdminInput label="Name" required value={form.name} placeholder="e.g. Aunt Mei"
               onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <AdminInput label="Email" type="email" required value={form.email} placeholder="name@example.com"
@@ -142,7 +142,7 @@ export default function ShareModal({ isOpen, onClose }) {
             onChange={(e) => setForm({ ...form, message: e.target.value })} />
           <fieldset>
             <legend className="block text-sm font-medium text-stone-600 mb-1">They can</legend>
-            <div className="grid sm:grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {ROLES.map((r) => (
                 <label key={r.value} className={`p-2.5 rounded-xl border cursor-pointer text-xs transition-colors ${
                   form.role === r.value ? 'border-[#A67B5B]/50 bg-[#A67B5B]/5' : 'border-stone-200 hover:bg-stone-50'}`}>

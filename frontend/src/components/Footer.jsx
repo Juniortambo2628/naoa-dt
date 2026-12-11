@@ -43,7 +43,7 @@ export default function Footer() {
           </p>
         </motion.div>
 
-        <div className="grid md:grid-cols-3 gap-12 text-center md:text-left">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-12 text-center md:text-left">
           {/* Quick Links */}
           <div>
             <h4 

@@ -276,7 +276,7 @@ export default function Programme() {
             )}
           />
 
-          <div className="grid lg:grid-cols-3 gap-8 mt-6 lg:mt-4">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mt-6 lg:mt-4">
             {/* Timeline - Left Side */}
             <div className={`lg:col-span-2 relative ${tab === 'programme' ? '' : 'hidden lg:block'}`}>
               {/* Decorative centered flowers */}

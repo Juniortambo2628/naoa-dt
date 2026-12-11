@@ -91,7 +91,7 @@ export default function AdminUsers() {
                   {filtered.length === 0 ? (
                       <EmptyState icon={UserCog} message="No users yet" searchQuery={searchQuery} loading={isLoading} action={{ label: 'Add a user', onClick: () => openModal() }} />
                   ) : (
-                      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                           {filtered.map((user) => {
                               const isSelf = currentUser?.id === user.id;
                               return (
