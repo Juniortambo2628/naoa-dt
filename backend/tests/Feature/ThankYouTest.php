@@ -93,6 +93,22 @@ class ThankYouTest extends TestCase
         $this->assertNull($guest->fresh()->thank_you_via);
     }
 
+    public function test_guest_list_shows_who_was_thanked_and_their_note(): void
+    {
+        $admin = User::factory()->create();
+        $guest = Guest::factory()->create(['personal_message' => 'So glad you came!']);
+
+        $this->actingAs($admin, 'sanctum')
+            ->postJson("/api/guests/{$guest->id}/thank-you", ['via' => 'in_person'])
+            ->assertOk();
+
+        $row = collect($this->actingAs($admin, 'sanctum')->getJson('/api/guests')->assertOk()->json('data'))
+            ->firstWhere('id', $guest->id);
+        $this->assertNotNull($row['thank_you_sent_at']);
+        $this->assertSame('in_person', $row['thank_you_via']);
+        $this->assertSame('So glad you came!', $row['personal_message']);
+    }
+
     public function test_thank_you_email_shows_photos_and_asks_for_guests_photos(): void
     {
         Mail::fake();
