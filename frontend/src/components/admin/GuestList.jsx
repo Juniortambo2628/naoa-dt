@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import AdminListPanel from './AdminListPanel';
 import AdminPagination from './AdminPagination';
+import AdminModal from './AdminModal';
 import EmptyState from './EmptyState';
 import Button from '../Button';
 import { confirmAction } from '../../utils/feedback';
@@ -247,11 +248,11 @@ function SpreadsheetView({ props, cellStatus, saveCell }) {
   );
 }
 
-function GuestName({ guest, onReviewDuplicates, duplicate }) {
+function GuestName({ guest, onReviewDuplicates, duplicate, onOpen }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium text-stone-800">{guest.name}</span>
+        <button type="button" onClick={() => onOpen(guest)} className="text-left font-medium text-stone-800 hover:text-[#8B5E3C] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A67B5B] rounded">{guest.name}</button>
         {guest.parent_guest_id && <span className="px-1.5 py-0.5 bg-purple-100 text-purple-700 text-[10px] uppercase font-bold rounded">Plus One</span>}
         {duplicate && <DuplicateBadge guest={guest} onReview={onReviewDuplicates} />}
       </div>
@@ -263,45 +264,59 @@ function GuestName({ guest, onReviewDuplicates, duplicate }) {
 
 const plusOnesText = (guest) => (guest.plus_ones?.length ? guest.plus_ones.map((po) => po.name).join(', ') : null);
 
-function TableView({ props }) {
-  const { filteredGuests, pagedGuests, selectedIds, onToggleSelect, onToggleSelectAll, duplicateIds, onReviewDuplicates, sort, onSort } = props;
-  const th = 'px-4 py-3 text-left text-xs font-semibold text-stone-600 uppercase tracking-wider';
+/** How a guest can be reached, as icons (the address or number on hover). */
+function ContactIcons({ guest }) {
+  if (!guest.email && !guest.phone) {
+    return <span className="text-stone-300" title="No phone or email" aria-label="No phone or email">—</span>;
+  }
   return (
-    <table className="w-full hidden md:table">
+    <span className="inline-flex items-center gap-2">
+      {guest.email && <Mail className="w-4 h-4 text-stone-500" role="img" aria-label={`Email: ${guest.email}`}><title>{guest.email}</title></Mail>}
+      {guest.phone && <MessageCircle className="w-4 h-4 text-green-600" role="img" aria-label={`Phone: ${guest.phone}`}><title>{guest.phone}</title></MessageCircle>}
+    </span>
+  );
+}
+
+/** Clicks on these don't open the guest's details. */
+const fromControl = (e) => Boolean(e.target.closest('button, a, input, select, label'));
+
+/** Compact list: name, contact icons and actions; everything else is in the guest's details. */
+function TableView({ props, onOpen }) {
+  const { filteredGuests, pagedGuests, selectedIds, onToggleSelect, onToggleSelectAll, duplicateIds, onReviewDuplicates, sort, onSort } = props;
+  const th = 'px-3 py-2 text-left text-[10px] font-semibold text-stone-600 uppercase tracking-wider';
+  return (
+    <table className="w-full hidden md:table text-sm">
       <thead className="sticky top-0 z-10 bg-stone-50 shadow-[inset_0_-1px_0_rgb(245_245_244)]">
         <tr>
-          <th scope="col" className="px-4 py-2.5 text-left">
+          <th scope="col" className="px-3 py-2 w-8 text-left">
             <input type="checkbox" aria-label="Select all guests in this list" className="w-4 h-4 rounded border-stone-300 text-[#A67B5B] focus:ring-[#A67B5B]" checked={selectedIds.length === filteredGuests.length && filteredGuests.length > 0} onChange={onToggleSelectAll} />
           </th>
           <SortHeader label="Name" sortKey="name" sort={sort} onSort={onSort} className={th} />
-          <SortHeader label="Contact" className={th} />
-          <SortHeader label="Group" sortKey="group" sort={sort} onSort={onSort} className={th} />
-          <SortHeader label="Plus Ones" sortKey="plus_ones" sort={sort} onSort={onSort} className={th} />
-          <SortHeader label="RSVP Status" sortKey="status" sort={sort} onSort={onSort} className={th} />
+          <SortHeader label="Contact" className={`${th} w-24`} />
           <th scope="col" className={`${th} text-right`}>Actions</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-stone-100">
         {pagedGuests.map((guest) => (
-          <tr key={guest.id} className={`hover:bg-stone-50/50 ${selectedIds.includes(guest.id) ? 'bg-stone-50' : ''}`}>
-            <td className="px-4 py-2.5">
+          <tr
+            key={guest.id}
+            onClick={(e) => { if (!fromControl(e)) onOpen(guest); }}
+            className={`cursor-pointer hover:bg-stone-50/70 ${selectedIds.includes(guest.id) ? 'bg-stone-50' : ''}`}
+          >
+            <td className="px-3 py-2">
               <input type="checkbox" aria-label={`Select ${guest.name}`} className="w-4 h-4 rounded border-stone-300 text-[#A67B5B] focus:ring-[#A67B5B]" checked={selectedIds.includes(guest.id)} onChange={() => onToggleSelect(guest.id)} />
             </td>
-            <td className="px-4 py-2.5"><GuestName guest={guest} duplicate={duplicateIds?.has(guest.id)} onReviewDuplicates={onReviewDuplicates} /></td>
-            <td className="px-4 py-2.5"><ContactLines guest={guest} /></td>
-            <td className="px-4 py-2.5">
-              {guest.group && <span className="px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-stone-100 text-stone-700">{guest.group}</span>}
+            <td className="px-3 py-2 min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button type="button" onClick={() => onOpen(guest)} className="text-left font-medium text-stone-800 hover:text-[#8B5E3C] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#A67B5B] rounded">
+                  {guest.name}
+                </button>
+                {guest.parent_guest_id && <span className="px-1.5 py-0.5 bg-purple-100 text-purple-700 text-[10px] uppercase font-bold rounded">Plus One</span>}
+                {duplicateIds?.has(guest.id) && <DuplicateBadge guest={guest} onReview={onReviewDuplicates} compact />}
+              </div>
             </td>
-            <td className="px-4 py-2.5">
-              {plusOnesText(guest) ? (
-                <div>
-                  <span className="px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-100 text-purple-800">+{guest.plus_ones.length}</span>
-                  <div className="text-xs text-stone-600 mt-1">{plusOnesText(guest)}</div>
-                </div>
-              ) : <span className="text-xs text-stone-500">None</span>}
-            </td>
-            <td className="px-4 py-2.5"><RsvpStatusSelect guest={guest} onUpdateGuest={props.onUpdateGuest} /></td>
-            <td className="px-4 py-2.5"><GuestActions guest={guest} {...props} /></td>
+            <td className="px-3 py-2"><ContactIcons guest={guest} /></td>
+            <td className="px-3 py-2"><GuestActions guest={guest} {...props} /></td>
           </tr>
         ))}
       </tbody>
@@ -309,8 +324,62 @@ function TableView({ props }) {
   );
 }
 
+/** One label and value in the guest's details. */
+function Detail({ label, children }) {
+  return (
+    <div className="min-w-0">
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">{label}</div>
+      <div className="mt-0.5 text-sm text-stone-800 break-words">{children}</div>
+    </div>
+  );
+}
+
+/** Everything about one guest, opened by clicking them in the list. */
+function GuestDetails({ guest, props, onClose }) {
+  if (!guest) return null;
+  const invite = isInviteSent(guest)
+    ? `Sent${guest.invitation?.sent_at ? ` ${new Date(guest.invitation.sent_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : ''}${guest.invitation_via ? ` · ${guest.invitation_via === 'email' ? 'Email' : 'WhatsApp'}` : ''}`
+    : 'Not sent yet';
+  const none = <span className="text-stone-400">—</span>;
+  return (
+    <AdminModal isOpen onClose={onClose} title={guest.name} size="lg">
+      <div className="max-h-[60vh] overflow-y-auto -mx-1 px-1 space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <RsvpStatusSelect guest={guest} onUpdateGuest={props.onUpdateGuest} />
+          {guest.parent_guest_id && <span className="px-1.5 py-0.5 bg-purple-100 text-purple-700 text-[10px] uppercase font-bold rounded">Plus One{guest.parent_guest ? ` of ${guest.parent_guest.name}` : ''}</span>}
+          {props.duplicateIds?.has(guest.id) && <DuplicateBadge guest={guest} onReview={props.onReviewDuplicates} />}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Detail label="Email">{guest.email ? <a href={`mailto:${guest.email}`} className="text-[#8B5E3C] hover:underline">{guest.email}</a> : none}</Detail>
+          <Detail label="Phone">{guest.phone || none}</Detail>
+          <Detail label="RSVP code"><span className="font-mono">{guest.unique_code || '—'}</span></Detail>
+          <Detail label="Group">{guest.group || none}</Detail>
+          <Detail label="Invitation">{invite}</Detail>
+          <Detail label="Plus ones">{plusOnesText(guest) || `None${guest.plus_ones_allowed ? ` (${guest.plus_ones_allowed} allowed)` : ''}`}</Detail>
+          <Detail label="Checked in">{guest.checked_in_at ? new Date(guest.checked_in_at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Not yet'}</Detail>
+          <Detail label="Thank-you">{thankedLabel(guest) || 'Not thanked yet'}</Detail>
+        </div>
+        {guest.rsvp_message && <Detail label="Message"><span className="italic">“{guest.rsvp_message}”</span></Detail>}
+        {guest.dietary_notes && <Detail label="Dietary">{guest.dietary_notes}</Detail>}
+        {guest.personal_message && <Detail label="Personal note">{guest.personal_message}</Detail>}
+      </div>
+      <div className="mt-5 pt-4 border-t border-stone-100">
+        {/* Actions that open their own window close this one first. */}
+        <GuestActions
+          guest={guest}
+          {...props}
+          onInviteRequest={(g) => { onClose(); props.onInviteRequest(g); }}
+          onThankRequest={props.onThankRequest && ((g) => { onClose(); props.onThankRequest(g); })}
+          onEdit={props.onEdit && ((g) => { onClose(); props.onEdit(g); })}
+          onDelete={props.onDelete && ((id) => { onClose(); props.onDelete(id); })}
+        />
+      </div>
+    </AdminModal>
+  );
+}
+
 /** Small screens: one card per guest instead of a sideways-scrolling table. */
-function CardView({ props }) {
+function CardView({ props, onOpen }) {
   const { pagedGuests, selectedIds, onToggleSelect, duplicateIds, onReviewDuplicates } = props;
   return (
     <ul className="md:hidden divide-y divide-stone-100">
@@ -319,7 +388,7 @@ function CardView({ props }) {
           <div className="flex items-start gap-3">
             <input type="checkbox" aria-label={`Select ${guest.name}`} className="mt-1 w-4 h-4 rounded border-stone-300 text-[#A67B5B] focus:ring-[#A67B5B]" checked={selectedIds.includes(guest.id)} onChange={() => onToggleSelect(guest.id)} />
             <div className="flex-1 min-w-0 space-y-2">
-              <GuestName guest={guest} duplicate={duplicateIds?.has(guest.id)} onReviewDuplicates={onReviewDuplicates} />
+              <GuestName guest={guest} duplicate={duplicateIds?.has(guest.id)} onReviewDuplicates={onReviewDuplicates} onOpen={onOpen} />
               <ContactLines guest={guest} />
               <div className="flex flex-wrap items-center gap-2 text-xs text-stone-600">
                 {guest.group && <span className="px-2 py-0.5 rounded-full bg-stone-100 font-semibold">{guest.group}</span>}
@@ -340,6 +409,13 @@ function CardView({ props }) {
 export default function GuestList(props) {
   const { guestsLoading, filteredGuests, viewMode, searchQuery, currentPage, itemsPerPage, onSetItemsPerPage, onSetCurrentPage, onInlineSave } = props;
   const [cellStatus, saveCell] = useCellStatus(onInlineSave);
+  // The open guest is looked up by id, so the dialog shows their latest data.
+  const [openId, setOpenId] = useState(null);
+  const lastOpen = useRef(null);
+  // Still shown if a change (e.g. its RSVP) moves the guest out of the current filter.
+  const openGuest = openId ? (filteredGuests.find((g) => g.id === openId) || (lastOpen.current?.id === openId ? lastOpen.current : null)) : null;
+  useEffect(() => { if (openGuest) lastOpen.current = openGuest; }, [openGuest]);
+  const open = (guest) => setOpenId(guest.id);
 
   return (
     <AdminListPanel
@@ -363,10 +439,11 @@ export default function GuestList(props) {
         <EditableFieldset><SpreadsheetView props={props} cellStatus={cellStatus} saveCell={saveCell} /></EditableFieldset>
       ) : (
         <>
-          <TableView props={props} />
-          <CardView props={props} />
+          <TableView props={props} onOpen={open} />
+          <CardView props={props} onOpen={open} />
         </>
       )}
+      <GuestDetails guest={openGuest} props={props} onClose={() => setOpenId(null)} />
     </AdminListPanel>
   );
 }
