@@ -267,7 +267,7 @@ const plusOnesText = (guest) => (guest.plus_ones?.length ? guest.plus_ones.map((
 /** How a guest can be reached, as icons (the address or number on hover). */
 function ContactIcons({ guest }) {
   if (!guest.email && !guest.phone) {
-    return <span className="text-stone-300" title="No phone or email" aria-label="No phone or email">—</span>;
+    return <span className="text-stone-400" role="img" title="No contact info" aria-label="No contact info">—</span>;
   }
   return (
     <span className="inline-flex items-center gap-2">
@@ -278,7 +278,7 @@ function ContactIcons({ guest }) {
 }
 
 /** Clicks on these don't open the guest's details. */
-const fromControl = (e) => Boolean(e.target.closest('button, a, input, select, label'));
+const fromControl = (e) => Boolean(e.target.closest('button, a, input, select, label, [data-no-open]'));
 
 /** Compact list: name, contact icons and actions; everything else is in the guest's details. */
 function TableView({ props, onOpen }) {
@@ -303,7 +303,7 @@ function TableView({ props, onOpen }) {
             onClick={(e) => { if (!fromControl(e)) onOpen(guest); }}
             className={`cursor-pointer hover:bg-stone-50/70 ${selectedIds.includes(guest.id) ? 'bg-stone-50' : ''}`}
           >
-            <td className="px-3 py-2">
+            <td className="px-3 py-2" data-no-open>
               <input type="checkbox" aria-label={`Select ${guest.name}`} className="w-4 h-4 rounded border-stone-300 text-[#A67B5B] focus:ring-[#A67B5B]" checked={selectedIds.includes(guest.id)} onChange={() => onToggleSelect(guest.id)} />
             </td>
             <td className="px-3 py-2 min-w-0">
@@ -328,7 +328,7 @@ function TableView({ props, onOpen }) {
 function Detail({ label, children }) {
   return (
     <div className="min-w-0">
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">{label}</div>
+      <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-600">{label}</div>
       <div className="mt-0.5 text-sm text-stone-800 break-words">{children}</div>
     </div>
   );
@@ -352,7 +352,7 @@ function GuestDetails({ guest, props, onClose }) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Detail label="Email">{guest.email ? <a href={`mailto:${guest.email}`} className="text-[#8B5E3C] hover:underline">{guest.email}</a> : none}</Detail>
           <Detail label="Phone">{guest.phone || none}</Detail>
-          <Detail label="RSVP code"><span className="font-mono">{guest.unique_code || '—'}</span></Detail>
+          <Detail label="RSVP code">{guest.unique_code ? <span className="font-mono">{guest.unique_code}</span> : none}</Detail>
           <Detail label="Group">{guest.group || none}</Detail>
           <Detail label="Invitation">{invite}</Detail>
           <Detail label="Plus ones">{plusOnesText(guest) || `None${guest.plus_ones_allowed ? ` (${guest.plus_ones_allowed} allowed)` : ''}`}</Detail>
@@ -443,7 +443,15 @@ export default function GuestList(props) {
           <CardView props={props} onOpen={open} />
         </>
       )}
-      <GuestDetails guest={openGuest} props={props} onClose={() => setOpenId(null)} />
+      <GuestDetails
+        guest={openGuest}
+        props={{
+          ...props,
+          // Keep the change on the copy the dialog falls back to once the guest leaves the filter.
+          onUpdateGuest: (guest, patch) => { lastOpen.current = { ...guest, ...patch }; return props.onUpdateGuest(guest, patch); },
+        }}
+        onClose={() => setOpenId(null)}
+      />
     </AdminListPanel>
   );
 }
