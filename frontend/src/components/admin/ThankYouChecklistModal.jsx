@@ -3,6 +3,7 @@ import { X, Heart, Search } from 'lucide-react';
 import Overlay from '../Overlay';
 import Button from '../Button';
 import { thankedLabel } from '../../utils/thankYouMessage';
+import { matchesStatus } from '../../utils/guests';
 
 const CHANNELS = [
   ['whatsapp', 'WhatsApp'],
@@ -15,15 +16,20 @@ const CHANNELS = [
  * After the wedding: who has been thanked, and how (the thank-you twin of
  * the WhatsApp invite checklist). "Thank" opens the thank-you window for that
  * guest; the tick is for guests thanked in person. Ticks are saved on the
- * guest, so progress is kept across sessions and devices.
+ * guest, so progress is kept across sessions and devices. It starts with the
+ * guests who confirmed; untick "Only confirmed guests" to see everyone.
  */
 export default function ThankYouChecklistModal({ isOpen, onClose, guests, onThank, onToggleThanked }) {
   const [hideThanked, setHideThanked] = useState(false);
+  const [confirmedOnly, setConfirmedOnly] = useState(true);
   const [cameOnly, setCameOnly] = useState(false);
   const [query, setQuery] = useState('');
   const [pending, setPending] = useState({}); // optimistic ticks: guestId -> bool
 
-  const pool = useMemo(() => guests.filter(g => !cameOnly || g.checked_in_at), [guests, cameOnly]);
+  const pool = useMemo(
+    () => guests.filter(g => (!confirmedOnly || matchesStatus(g, 'confirmed')) && (!cameOnly || g.checked_in_at)),
+    [guests, confirmedOnly, cameOnly],
+  );
   const thankedState = (g) => (g.id in pending ? pending[g.id] : Boolean(g.thank_you_sent_at));
   const thankedCount = pool.filter(thankedState).length;
   const byChannel = CHANNELS
@@ -100,6 +106,10 @@ export default function ThankYouChecklistModal({ isOpen, onClose, guests, onThan
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={hideThanked} onChange={(e) => setHideThanked(e.target.checked)} />
               Hide thanked
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={confirmedOnly} onChange={(e) => setConfirmedOnly(e.target.checked)} />
+              Only confirmed guests
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" checked={cameOnly} onChange={(e) => setCameOnly(e.target.checked)} />
