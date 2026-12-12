@@ -390,7 +390,7 @@ export default function GiftRegistry() {
             whileInView="visible"
             viewport={{ once: false, amount: 0.1 }}
             variants={staggerContainer}
-            className="grid md:grid-cols-2 lg:grid-cols-3 gap-6"
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
           >
             {loading ? (
               Array(6).fill(0).map((_, i) => <CardSkeleton key={i} />)

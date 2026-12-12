@@ -132,7 +132,7 @@ export default function GalleryImport({ isOpen, onClose, albums = [], defaultAlb
         </label>
 
         {state === 'idle' && (
-          <div className="grid sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-[#C4A385]/60 p-5 text-center cursor-pointer hover:bg-[#FBF7F1]">
               <FolderUp className="w-7 h-7 text-[#A67B5B]" />
               <span className="text-sm font-medium text-stone-800">Choose a folder</span>

@@ -117,7 +117,7 @@ export default function Contact() {
                 className="bg-white p-8 md:p-12 rounded-[2.5rem] shadow-xl border border-stone-100"
               >
                 <form onSubmit={handleSubmit} className="space-y-6">
-                  <div className="grid md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <motion.div variants={fadeInUp}>
                       <label htmlFor="contact-name" className="block text-stone-700 font-medium mb-2 ml-1">Your Name</label>
                       <div className="relative">
@@ -151,7 +151,7 @@ export default function Contact() {
                     </motion.div>
                   </div>
 
-                  <div className="grid md:grid-cols-2 gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <motion.div variants={fadeInUp}>
                       <label htmlFor="contact-type" className="block text-stone-700 font-medium mb-2 ml-1">I am a...</label>
                       <select

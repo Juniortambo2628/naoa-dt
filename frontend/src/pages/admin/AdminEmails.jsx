@@ -189,7 +189,7 @@ export default function AdminEmails() {
     >
       <div className="space-y-6">
       {activeTab === 'compose' ? (
-        <div className="grid @3xl:grid-cols-3 gap-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+        <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
           {/* ... existing compose UI ... */}
           <AdminCard className="@3xl:col-span-2">
               <h2 className="text-lg font-medium mb-4 text-[#4A3F35]">Send Invitations</h2>

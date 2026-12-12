@@ -251,7 +251,7 @@ export default function AdminFAQ() {
                         <AdminCard className="mt-4">
                             <h3 className="text-sm font-medium text-stone-700 mb-1">Images and tables</h3>
                             <p className="text-xs text-stone-500 mb-3">Upload an image, then insert it where the cursor is in the answer.</p>
-                            <div className="grid sm:grid-cols-2 gap-3 items-start">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
                                 <div className="bg-stone-50 rounded-xl border border-stone-200 p-2">
                                     <FilePond
                                         key={activeId}

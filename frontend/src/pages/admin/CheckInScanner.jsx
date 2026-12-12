@@ -224,7 +224,7 @@ export default function CheckInScanner() {
       )}
       summary={<AdminSummaryCards cards={summaryCards} columns={4} />}
     >
-      <div className="grid md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <AdminCard>
           <h3 className="text-lg font-medium text-stone-800 mb-1">Scan the guest&apos;s QR</h3>
           <p className="text-sm text-stone-500 mb-4">From their printed card or their Entry pass. The camera opens by itself and reads one guest after another.</p>

@@ -490,7 +490,7 @@ export default function AdminTestLab() {
 
       {section === 'simulate' && (<>
       {/* Feature Simulation — two cards side by side */}
-      <div className="grid @2xl:grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4 mb-6">
         {/* Live Update Simulation */}
         <AdminCard>
           <div className="flex items-center gap-3 mb-6">
@@ -578,7 +578,7 @@ export default function AdminTestLab() {
           <h2 className="text-lg font-medium text-stone-800">Song Requests</h2>
         </div>
 
-        <div className="grid gap-4 @xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 @xl:grid-cols-3">
           <AdminInput
             label="Song title"
             value={songTitle}
@@ -641,7 +641,7 @@ export default function AdminTestLab() {
 
       {section === 'apis' && (<>
       {/* API Endpoint Testing */}
-      <div className="grid @3xl:grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-1 @3xl:grid-cols-3 gap-4 mb-6">
         {/* Weather API Test */}
         <AdminCard>
           <div className="flex items-center gap-3 mb-4">
@@ -720,7 +720,7 @@ export default function AdminTestLab() {
 
       {section === 'messaging' && (<>
       {/* Email & Code Testing */}
-      <div className="grid @2xl:grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4 mb-6">
         <AdminCard>
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 bg-[#A67B5B]/10 rounded-lg">
@@ -783,7 +783,7 @@ export default function AdminTestLab() {
 
       {section === 'codes' && (<>
       {/* Code & QR */}
-      <div className="grid @2xl:grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-4 mb-6">
         <AdminCard>
           <div className="flex items-center gap-3 mb-6">
             <div className="p-2 bg-[#A67B5B]/10 rounded-lg">
